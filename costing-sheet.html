@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job Costing Sheet</title>
+<style>
+:root{--bg:#eef0ea;--panel:#fffffb;--ink:#1c2321;--mute:#667068;--line:#cfd5c8;--acc:#1d5c3a;--accbg:#e1eddd;--rule:#b9c7e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141916;--panel:#1b221e;--ink:#e6eae3;--mute:#9aa49b;--line:#334039;--acc:#7fd1a0;--accbg:#1f3328;--rule:#2d3d52;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px 14px 60px}
+h1{font:600 25px/1.2 Georgia,"Noto Serif",serif;margin:0 0 4px}
+h2{font:600 17px/1.2 Georgia,"Noto Serif",serif;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 16px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:900px){.grid{grid-template-columns:1.2fr 1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-weight:600;text-align:left;color:var(--mute);font-size:13px;padding:4px 5px;white-space:nowrap}
+td{padding:3px 4px;border-top:1px solid var(--line)}
+.n{text-align:right}
+input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 7px;width:100%;min-width:62px}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 7px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:4px;padding:6px 11px}
+button.p{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:12px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.x{color:#a33;padding:3px 8px}
+small{color:var(--mute)}
+/* ledger */
+.led{background:var(--panel);background-image:repeating-linear-gradient(transparent,transparent 31px,var(--rule) 32px);border-radius:4px}
+.led div{display:grid;grid-template-columns:1fr auto;gap:8px;line-height:32px;padding:0 8px}
+.led .a{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.led .t{font-weight:700}
+.led .t .a{border-top:2px solid var(--ink)}
+.led .m{color:var(--mute)}
+.final{margin-top:12px;background:var(--accbg);border-radius:6px;padding:14px}
+.final b{display:block;font:600 36px/1.1 Georgia,"Noto Serif",serif;color:var(--acc)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 0 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Job costing sheet</h1>
+<p class="sub">Same steps as your notebook: film cost by kg, plus GST, plus ink and solvents, divided by total kg, plus conversion, plus profit.</p>
+
+<div class="grid">
+<section>
+  <div class="row" style="margin:0 0 12px">
+    <div style="flex:1;min-width:180px"><label for="jn">Job name</label><input id="jn" type="text"></div>
+    <div><label for="saved">Saved jobs</label><select id="saved"></select></div>
+  </div>
+  <div class="row" style="margin:0 0 12px">
+    <button class="p" id="save">Save job</button><button id="newj">New job</button><button class="x" id="delj">Delete saved job</button>
+  </div>
+
+  <h2>Film layers</h2>
+  <div class="scroll"><table id="lay"></table></div>
+  <div class="row"><button id="add">Add layer</button><button id="auto">Fill kg from micron</button></div>
+  <small>Kg is the weight of each film used for one batch (your notebook uses 1 kg PET : 1 kg MET : 2.6 kg LD). “Fill kg from micron” sets layer 1 to 1 kg and works out the rest from micron × density. You can still overwrite any kg.</small>
+
+  <div class="f" id="oth"></div>
+</section>
+
+<section>
+  <h2>Costing</h2>
+  <div class="led" id="led"></div>
+  <div class="final"><span>Selling price per kg</span><b id="sell">–</b></div>
+  <dl class="kv" id="kv"></dl>
+</section>
+</div>
+<datalist id="names"><option>PET</option><option>MET</option><option>MET PET</option><option>LD</option><option>CPP</option><option>MET CPP</option><option>BOPP</option><option>Nylon</option><option>Foil</option></datalist>
+</main>
+<script>
+const DENS={"PET":1.4,"MET":1.4,"MET PET":1.4,"LD":0.92,"CPP":0.91,"MET CPP":0.91,"BOPP":0.91,"NYLON":1.14,"FOIL":2.7};
+const NEW=()=>({name:"3 layer job 12/12/50",layers:[{n:"PET",u:12,d:1.4,r:135,q:1},{n:"MET",u:12,d:1.4,r:152,q:1},{n:"LD",u:50,d:0.92,r:160,q:2.6}],gst:18,chem:250,conv:30,profit:10,order:1000});
+let S,SAVED={};
+try{SAVED=JSON.parse(localStorage.getItem("jobs")||"{}")}catch(e){}
+try{S=JSON.parse(localStorage.getItem("cur")||"null")}catch(e){}
+if(!S||!S.layers)S=NEW();
+const $=id=>document.getElementById(id);
+const persist=()=>{try{localStorage.setItem("cur",JSON.stringify(S));localStorage.setItem("jobs",JSON.stringify(SAVED))}catch(e){}};
+const f=(x,n=2)=>isFinite(x)?x.toLocaleString("en-IN",{minimumFractionDigits:n,maximumFractionDigits:n}):"–";
+const nm=n=>(n||"").toString().replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const num=(v,a)=>`<input type="number" inputmode="decimal" step="any" value="${v}" ${a}>`;
+const OTH=[["gst","GST on films %"],["chem","Ink, adhesive, ethyl acetate, toluene (₹ per batch)"],["conv","Conversion ₹/kg"],["profit","Profit %"],["order","Order quantity (kg)"]];
+
+function build(){
+ $("jn").value=S.name;
+ $("lay").innerHTML='<tr><th>Film</th><th class="n">Micron</th><th class="n">Density</th><th class="n">Rate ₹/kg</th><th class="n">Kg</th><th class="n">Cost ₹</th><th></th></tr>'+
+ S.layers.map((l,i)=>`<tr><td><input list="names" value="${nm(l.n)}" data-i="${i}" data-k="n"></td><td>${num(l.u,`data-i="${i}" data-k="u"`)}</td><td>${num(l.d,`data-i="${i}" data-k="d"`)}</td><td>${num(l.r,`data-i="${i}" data-k="r"`)}</td><td>${num(l.q,`data-i="${i}" data-k="q"`)}</td><td class="n" id="lc${i}"></td><td><button class="x" data-del="${i}" aria-label="Remove layer">✕</button></td></tr>`).join("");
+ $("oth").innerHTML=OTH.map(([k,t])=>`<div><label>${t}</label>${num(S[k],`data-o="${k}"`)}</div>`).join("");
+ const ks=Object.keys(SAVED);
+ $("saved").innerHTML='<option value="">Open a job…</option>'+ks.map(k=>`<option>${nm(k)}</option>`).join("");
+ calc();
+}
+
+function calc(){
+ const L=S.layers;let film=0,kg=0,gsm=0,led="";
+ L.forEach((l,i)=>{const c=l.r*l.q;film+=c;kg+=+l.q;gsm+=l.u*l.d;
+  const e=$("lc"+i);if(e)e.textContent=f(c);
+  led+=`<div><span>${nm(l.n)||"Layer"} &nbsp;${f(l.r,0)} × ${f(l.q,2)} kg</span><span class="a">${f(c)}</span></div>`});
+ const g=film*S.gst/100,withGst=film+g,total=withGst+ +S.chem,perKg=kg?total/kg:0,cost=perKg+ +S.conv,pr=cost*S.profit/100,sell=cost+pr;
+ led+=`<div class="t"><span>Films total</span><span class="a">${f(film)}</span></div>
+ <div><span>+ GST ${S.gst}%</span><span class="a">${f(g)}</span></div>
+ <div class="t"><span>Films with GST</span><span class="a">${f(withGst)}</span></div>
+ <div><span>+ Ink / adhesive / solvents</span><span class="a">${f(S.chem)}</span></div>
+ <div class="t"><span>Batch total</span><span class="a">${f(total)}</span></div>
+ <div><span>÷ ${f(kg,2)} kg</span><span class="a">${f(perKg)}</span></div>
+ <div><span>+ Conversion</span><span class="a">${f(S.conv)}</span></div>
+ <div class="t"><span>Cost per kg</span><span class="a">${f(cost)}</span></div>
+ <div><span>+ Profit ${S.profit}%</span><span class="a">${f(pr)}</span></div>
+ <div class="t"><span>Selling price per kg</span><span class="a">${f(sell)}</span></div>`;
+ $("led").innerHTML=led;
+ $("sell").textContent="₹ "+f(sell);
+ $("kv").innerHTML=`<dt>Laminate GSM</dt><dd>${f(gsm)} g/m²</dd>
+ <dt>Selling price per m²</dt><dd>₹ ${f(sell*gsm/1000,3)}</dd>
+ <dt>Ink and solvents per kg</dt><dd>₹ ${f(kg?S.chem/kg:0)}</dd>
+ <dt>Order value (${f(S.order,0)} kg)</dt><dd>₹ ${f(sell*S.order,0)}</dd>
+ <dt>Profit on order</dt><dd>₹ ${f(pr*S.order,0)}</dd>`;
+ persist();
+}
+
+document.addEventListener("input",e=>{
+ const t=e.target,d=t.dataset;
+ if(t.id==="jn"){S.name=t.value;persist();return}
+ if(d.i!==undefined){const l=S.layers[d.i];if(d.k==="n"){l.n=t.value;const k=DENS[t.value.trim().toUpperCase()];if(k&&!l.touched){l.d=k;const di=t.closest("tr").querySelectorAll("input")[2];di.value=k}}else{l[d.k]=+t.value||0;if(d.k==="d")l.touched=1}}
+ else if(d.o){S[d.o]=+t.value||0}
+ calc();
+});
+document.addEventListener("click",e=>{const d=e.target.dataset;if(d.del!==undefined){S.layers.splice(d.del,1);build()}});
+$("add").onclick=()=>{S.layers.push({n:"",u:12,d:1,r:0,q:1});build()};
+$("auto").onclick=()=>{const b=S.layers[0].u*S.layers[0].d;if(!b)return;S.layers.forEach(l=>l.q=Math.round(l.u*l.d/b*100)/100);build()};
+$("save").onclick=()=>{const k=(S.name||"Untitled").trim()||"Untitled";SAVED[k]=JSON.parse(JSON.stringify(S));persist();build();$("saved").value=k};
+$("newj").onclick=()=>{S=NEW();S.name="New job";S.layers.forEach(l=>{l.r=0});build()};
+$("saved").onchange=e=>{const k=e.target.value;if(k&&SAVED[k]){S=JSON.parse(JSON.stringify(SAVED[k]));build();$("saved").value=k}};
+$("delj").onclick=()=>{const k=$("saved").value;if(k&&confirm("Delete saved job “"+k+"”?")){delete SAVED[k];persist();build()}};
+build();
+</script>
+</body>
+</html>
